@@ -1,7 +1,10 @@
 import { Request, Express } from 'express'
 import multer, { FileFilterCallback } from 'multer'
 import { mkdirSync } from 'fs'
-import { join } from 'path'
+import { extname, join } from 'path'
+import uniqueSlug from 'unique-slug'
+
+const EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'])
 
 type DestinationCallback = (error: Error | null, destination: string) => void
 type FileNameCallback = (error: Error | null, filename: string) => void
@@ -29,7 +32,12 @@ const storage = multer.diskStorage({
         file: Express.Multer.File,
         cb: FileNameCallback
     ) => {
-        cb(null, file.originalname)
+        // оригинальному имени не доверяем
+        const extension = extname(file.originalname).toLowerCase()
+        if (!EXTENSIONS.has(extension)) {
+            return cb(new Error('Недопустимое расширение файла'), '')
+        }
+        cb(null, `${uniqueSlug()}${extension}`)
     },
 })
 
@@ -38,6 +46,7 @@ const types = [
     'image/jpg',
     'image/jpeg',
     'image/gif',
+    'image/webp',
     'image/svg+xml',
 ]
 

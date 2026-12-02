@@ -1,6 +1,6 @@
 import { unlink } from 'fs'
 import mongoose, { Document } from 'mongoose'
-import { join } from 'path'
+import { basename, join } from 'path'
 
 export interface IFile {
     fileName: string
@@ -54,8 +54,9 @@ cardsSchema.pre('findOneAndUpdate', async function deleteOldImage() {
     const updateImage = this.getUpdate().$set?.image
     const docToUpdate = await this.model.findOne(this.getQuery())
     if (updateImage && docToUpdate) {
+        // basename защищает от path traversal через image.fileName
         unlink(
-            join(__dirname, `../public/${docToUpdate.image.fileName}`),
+            join(__dirname, `../public/${basename(docToUpdate.image.fileName)}`),
             (err) => console.log(err)
         )
     }
@@ -63,9 +64,12 @@ cardsSchema.pre('findOneAndUpdate', async function deleteOldImage() {
 
 // Можно лучше: удалять файл с изображением после удаление сущности
 cardsSchema.post('findOneAndDelete', async (doc: IProduct) => {
-    unlink(join(__dirname, `../public/${doc.image.fileName}`), (err) =>
-        console.log(err)
-    )
+    if (doc?.image?.fileName) {
+        unlink(
+            join(__dirname, `../public/${basename(doc.image.fileName)}`),
+            (err) => console.log(err)
+        )
+    }
 })
 
 export default mongoose.model<IProduct>('product', cardsSchema)

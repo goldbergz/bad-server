@@ -3,9 +3,12 @@ import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import 'dotenv/config'
 import express, { json, urlencoded } from 'express'
+import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
 import mongoose from 'mongoose'
 import path from 'path'
-import { DB_ADDRESS } from './config'
+import { DB_ADDRESS, ORIGIN_ALLOW, RATE_LIMITS } from './config'
+import csrfProtection from './middlewares/csrf'
 import errorHandler from './middlewares/error-handler'
 import serveStatic from './middlewares/serverStatic'
 import routes from './routes'
@@ -13,16 +16,66 @@ import routes from './routes'
 const { PORT = 3000 } = process.env
 const app = express()
 
+// За nginx — доверяем первому прокси (корректные IP для rate limit)
+app.set('trust proxy', 1)
+
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }))
+app.use(
+    cors({
+        origin: ORIGIN_ALLOW,
+        credentials: true,
+    })
+)
 app.use(cookieParser())
 
-app.use(cors())
-// app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }));
-// app.use(express.static(path.join(__dirname, 'public')));
+// CSRF double-submit: мутабельные запросы требуют заголовок X-CSRF-Token.
+// login/register исключены — сессии еще нет, токен только выдается
+app.use((req, res, next) => {
+    if (
+        (req.path === '/auth/login' || req.path === '/auth/register') &&
+        (req.method === 'POST' || req.method === 'PUT')
+    ) {
+        return next()
+    }
+    return csrfProtection(req, res, next)
+})
+
+// Общий лимит запросов (DDoS)
+app.use(
+    rateLimit({
+        windowMs: RATE_LIMITS.general.windowMs,
+        limit: RATE_LIMITS.general.max,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: { message: 'Слишком много запросов, попробуйте позже' },
+    })
+)
+// Строгий лимит для auth-эндпоинтов (перебор паролей)
+app.use(
+    '/auth/login',
+    rateLimit({
+        windowMs: RATE_LIMITS.auth.windowMs,
+        limit: RATE_LIMITS.auth.max,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: { message: 'Слишком много попыток входа, попробуйте позже' },
+    })
+)
+app.use(
+    '/auth/register',
+    rateLimit({
+        windowMs: RATE_LIMITS.auth.windowMs,
+        limit: RATE_LIMITS.auth.max,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: { message: 'Слишком много запросов, попробуйте позже' },
+    })
+)
 
 app.use(serveStatic(path.join(__dirname, 'public')))
 
-app.use(urlencoded({ extended: true }))
-app.use(json())
+app.use(urlencoded({ extended: true, limit: '100kb' }))
+app.use(json({ limit: '100kb' }))
 
 app.options('*', cors())
 app.use(routes)

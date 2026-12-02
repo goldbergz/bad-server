@@ -54,10 +54,20 @@ class Api {
     }
 
     protected async request<T>(endpoint: string, options: RequestInit) {
+        const method = (options.method ?? 'GET').toUpperCase()
+        // double-submit token для мутабельных запросов
+        const headers = new Headers(options.headers as HeadersInit)
+        if (method !== 'GET' && method !== 'HEAD') {
+            const csrfToken = getCookie('_csrf')
+            if (csrfToken) {
+                headers.set('X-CSRF-Token', csrfToken)
+            }
+        }
         try {
             const res = await fetch(`${this.baseUrl}${endpoint}`, {
                 ...this.options,
                 ...options,
+                headers,
             })
             return await this.handleResponse<T>(res)
         } catch (error) {
@@ -78,7 +88,7 @@ class Api {
     ) => {
         try {
             return await this.request<T>(endpoint, options)
-        } catch (error) {
+        } catch (_error) {
             const refreshData = await this.refreshToken()
             if (!refreshData.success) {
                 return Promise.reject(refreshData)

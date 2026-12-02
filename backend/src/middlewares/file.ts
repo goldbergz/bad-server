@@ -1,7 +1,11 @@
 import { Request, Express } from 'express'
 import multer, { FileFilterCallback } from 'multer'
 import { mkdirSync } from 'fs'
-import { join } from 'path'
+import { extname, join } from 'path'
+import uniqueSlug from 'unique-slug'
+import { UPLOAD_MAX_FILE_SIZE } from '../config'
+
+const EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp'])
 
 type DestinationCallback = (error: Error | null, destination: string) => void
 type FileNameCallback = (error: Error | null, filename: string) => void
@@ -29,7 +33,12 @@ const storage = multer.diskStorage({
         file: Express.Multer.File,
         cb: FileNameCallback
     ) => {
-        cb(null, file.originalname)
+        // оригинальному имени не доверяем
+        const extension = extname(file.originalname).toLowerCase()
+        if (!EXTENSIONS.has(extension)) {
+            return cb(new Error('Недопустимое расширение файла'), '')
+        }
+        cb(null, `${uniqueSlug()}${extension}`)
     },
 })
 
@@ -38,7 +47,7 @@ const types = [
     'image/jpg',
     'image/jpeg',
     'image/gif',
-    'image/svg+xml',
+    'image/webp',
 ]
 
 const fileFilter = (
@@ -53,4 +62,14 @@ const fileFilter = (
     return cb(null, true)
 }
 
-export default multer({ storage, fileFilter })
+export default multer({
+    storage,
+    fileFilter,
+    limits: {
+        fileSize: UPLOAD_MAX_FILE_SIZE,
+        files: 1,
+        fields: 10,
+        fieldNameSize: 100,
+        fieldSize: 1024 * 64,
+    },
+})

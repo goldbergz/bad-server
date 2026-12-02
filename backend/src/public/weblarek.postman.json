@@ -3,7 +3,8 @@
         "_postman_id": "7d7a7e6f-ec66-4687-adca-21a50f27c19a",
         "name": "WebLarek",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-        "_exporter_id": "11716985"
+        "_exporter_id": "11716985",
+        "description": "Мутабельные запросы (POST/PATCH/PUT/DELETE) требуют заголовок X-CSRF-Token, равный cookie csrfToken (cookie выдается при логине/регистрации/refresh). Bearer accessToken обязателен для защищенных маршрутов."
     },
     "item": [
         {
@@ -13,8 +14,13 @@
                 "header": [],
                 "url": {
                     "raw": "{{baseUrl}}/product/",
-                    "host": ["{{baseUrl}}"],
-                    "path": ["product", ""]
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "product",
+                        ""
+                    ]
                 }
             },
             "response": [
@@ -25,8 +31,13 @@
                         "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/product/",
-                            "host": ["{{baseUrl}}"],
-                            "path": ["product", ""]
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "product",
+                                ""
+                            ]
                         }
                     },
                     "status": "OK",
@@ -78,8 +89,13 @@
                 "header": [],
                 "url": {
                     "raw": "{{baseUrl}}/product/854cef69-976d-4c2a-a18c-2aa45046c390",
-                    "host": ["{{baseUrl}}"],
-                    "path": ["product", "854cef69-976d-4c2a-a18c-2aa45046c390"]
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "product",
+                        "854cef69-976d-4c2a-a18c-2aa45046c390"
+                    ]
                 }
             },
             "response": [
@@ -90,7 +106,9 @@
                         "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/product/854cef69-976d-4c2a-a18c-2aa45046c390",
-                            "host": ["{{baseUrl}}"],
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
                             "path": [
                                 "product",
                                 "854cef69-976d-4c2a-a18c-2aa45046c390"
@@ -144,8 +162,13 @@
                         "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/product/854cef69-976d-4c2a",
-                            "host": ["{{baseUrl}}"],
-                            "path": ["product", "854cef69-976d-4c2a"]
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "product",
+                                "854cef69-976d-4c2a"
+                            ]
                         }
                     },
                     "status": "Not Found",
@@ -194,7 +217,13 @@
             "name": "Order",
             "request": {
                 "method": "POST",
-                "header": [],
+                "header": [
+                    {
+                        "key": "X-CSRF-Token",
+                        "value": "{{csrfToken}}",
+                        "description": "CSRF-токен из cookie csrfToken (выдается при POST /auth/login или /auth/register)"
+                    }
+                ],
                 "body": {
                     "mode": "raw",
                     "raw": "{\r\n    \"payment\": \"online\",\r\n    \"email\": \"test@test.ru\",\r\n    \"phone\": \"+71234567890\",\r\n    \"address\": \"Spb Vosstania 1\",\r\n    \"total\": 2200,\r\n    \"items\": [\r\n        \"854cef69-976d-4c2a-a18c-2aa45046c390\",\r\n        \"c101ab44-ed99-4a54-990d-47aa2bb4e7d9\"\r\n    ]\r\n}",
@@ -206,8 +235,12 @@
                 },
                 "url": {
                     "raw": "{{baseUrl}}/order",
-                    "host": ["{{baseUrl}}"],
-                    "path": ["order"]
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "order"
+                    ]
                 }
             },
             "response": [
@@ -227,8 +260,12 @@
                         },
                         "url": {
                             "raw": "{{baseUrl}}/order",
-                            "host": ["{{baseUrl}}"],
-                            "path": ["order"]
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "order"
+                            ]
                         }
                     },
                     "status": "OK",
@@ -287,8 +324,12 @@
                         },
                         "url": {
                             "raw": "{{baseUrl}}/order",
-                            "host": ["{{baseUrl}}"],
-                            "path": ["order"]
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "order"
+                            ]
                         }
                     },
                     "status": "Bad Request",
@@ -347,8 +388,12 @@
                         },
                         "url": {
                             "raw": "{{baseUrl}}/order",
-                            "host": ["{{baseUrl}}"],
-                            "path": ["order"]
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "order"
+                            ]
                         }
                     },
                     "status": "Bad Request",
@@ -407,8 +452,12 @@
                         },
                         "url": {
                             "raw": "{{baseUrl}}/order",
-                            "host": ["{{baseUrl}}"],
-                            "path": ["order"]
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "order"
+                            ]
                         }
                     },
                     "status": "Bad Request",
@@ -459,14 +508,18 @@
             "listen": "prerequest",
             "script": {
                 "type": "text/javascript",
-                "exec": [""]
+                "exec": [
+                    ""
+                ]
             }
         },
         {
             "listen": "test",
             "script": {
                 "type": "text/javascript",
-                "exec": [""]
+                "exec": [
+                    ""
+                ]
             }
         }
     ],

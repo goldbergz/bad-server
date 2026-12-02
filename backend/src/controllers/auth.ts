@@ -3,12 +3,23 @@ import { NextFunction, Request, Response } from 'express'
 import { constants } from 'http2'
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import { Error as MongooseError } from 'mongoose'
-import { REFRESH_TOKEN } from '../config'
+import { REFRESH_TOKEN, CSRF_COOKIE_OPTIONS, CSRF_TOKEN_COOKIE } from '../config'
 import BadRequestError from '../errors/bad-request-error'
 import ConflictError from '../errors/conflict-error'
 import NotFoundError from '../errors/not-found-error'
 import UnauthorizedError from '../errors/unauthorized-error'
+import { issueCsrfToken } from '../middlewares/csrf'
 import User from '../models/user'
+
+// GET /auth/csrf-token — выдача CSRF-токена (double-submit)
+const getCsrfToken = (_req: Request, res: Response, next: NextFunction) => {
+    try {
+        const token = issueCsrfToken(res)
+        return res.status(200).json({ csrfToken: token })
+    } catch (error) {
+        return next(error)
+    }
+}
 
 // POST /auth/login
 const login = async (req: Request, res: Response, next: NextFunction) => {
@@ -22,6 +33,7 @@ const login = async (req: Request, res: Response, next: NextFunction) => {
             refreshToken,
             REFRESH_TOKEN.cookie.options
         )
+        issueCsrfToken(res)
         return res.json({
             success: true,
             user,
@@ -46,6 +58,7 @@ const register = async (req: Request, res: Response, next: NextFunction) => {
             refreshToken,
             REFRESH_TOKEN.cookie.options
         )
+        issueCsrfToken(res)
         return res.status(constants.HTTP_STATUS_CREATED).json({
             success: true,
             user: newUser,
@@ -127,6 +140,9 @@ const logout = async (req: Request, res: Response, next: NextFunction) => {
             maxAge: -1,
         }
         res.cookie(REFRESH_TOKEN.cookie.name, '', expireCookieOptions)
+        res.clearCookie(CSRF_TOKEN_COOKIE, {
+            path: CSRF_COOKIE_OPTIONS.path,
+        })
         res.status(200).json({
             success: true,
         })
@@ -154,6 +170,7 @@ const refreshAccessToken = async (
             refreshToken,
             REFRESH_TOKEN.cookie.options
         )
+        issueCsrfToken(res)
         return res.json({
             success: true,
             user: userWithRefreshTkn,
@@ -165,14 +182,16 @@ const refreshAccessToken = async (
 }
 
 const getCurrentUserRoles = async (
-    req: Request,
+    _req: Request,
     res: Response,
     next: NextFunction
 ) => {
     const userId = res.locals.user._id
     try {
-        await User.findById(userId, req.body, {
-            new: true,
+        await User.findById(userId, {
+            roles: 1,
+            password: 0,
+            tokens: 0,
         }).orFail(
             () =>
                 new NotFoundError(
@@ -192,9 +211,20 @@ const updateCurrentUser = async (
 ) => {
     const userId = res.locals.user._id
     try {
-        const updatedUser = await User.findByIdAndUpdate(userId, req.body, {
-            new: true,
-        }).orFail(
+        // обновляем только разрешенные поля
+        const { name, email } = req.body
+        const updateData: { name?: string; email?: string } = {}
+        if (name !== undefined) updateData.name = name
+        if (email !== undefined) updateData.email = email
+
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            { $set: updateData },
+            {
+                new: true,
+                runValidators: true,
+            }
+        ).orFail(
             () =>
                 new NotFoundError(
                     'Пользователь по заданному id отсутствует в базе'
@@ -207,6 +237,7 @@ const updateCurrentUser = async (
 }
 
 export {
+    getCsrfToken,
     getCurrentUser,
     getCurrentUserRoles,
     login,

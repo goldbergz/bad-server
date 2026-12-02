@@ -26,12 +26,19 @@ export const REFRESH_TOKEN = {
     },
 }
 
-// Rate limits (значения в запросах в минуту)
+// Rate limits. При RATE_LIMITED=true используются RATE_LIMIT_POINTS
+// за RATE_LIMIT_DURATION секунд (минимум 10, чтобы обычные сценарии не ломались)
+const rateLimited = process.env.RATE_LIMITED === 'true'
+const points = Math.max(Number(process.env.RATE_LIMIT_POINTS) || 3, 10)
+const durationMs = (Number(process.env.RATE_LIMIT_DURATION) || 5) * 1000
+
 export const RATE_LIMITS = {
-    general: {
-        windowMs: ms('1m'),
-        max: Math.max(Number(process.env.RATE_LIMIT_GENERAL) || 300, 10),
-    },
+    general: rateLimited
+        ? { windowMs: durationMs, max: points }
+        : {
+              windowMs: ms('1m'),
+              max: Math.max(Number(process.env.RATE_LIMIT_GENERAL) || 300, 10),
+          },
     auth: {
         windowMs: ms('1m'),
         max: Math.max(Number(process.env.RATE_LIMIT_AUTH) || 20, 10),

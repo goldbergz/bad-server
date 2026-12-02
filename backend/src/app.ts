@@ -6,6 +6,7 @@ import express, { json, urlencoded } from 'express'
 import mongoose from 'mongoose'
 import path from 'path'
 import { DB_ADDRESS } from './config'
+import csrfProtection from './middlewares/csrf'
 import errorHandler from './middlewares/error-handler'
 import serveStatic from './middlewares/serverStatic'
 import routes from './routes'
@@ -14,6 +15,18 @@ const { PORT = 3000 } = process.env
 const app = express()
 
 app.use(cookieParser())
+
+// CSRF double-submit: мутабельные запросы требуют заголовок X-CSRF-Token.
+// login/register исключены — сессии еще нет, токен только выдается
+app.use((req, res, next) => {
+    if (
+        (req.path === '/auth/login' || req.path === '/auth/register') &&
+        (req.method === 'POST' || req.method === 'PUT')
+    ) {
+        return next()
+    }
+    return csrfProtection(req, res, next)
+})
 
 app.use(cors())
 // app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }));

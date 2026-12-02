@@ -9,6 +9,7 @@ import {
     updateCurrentUser,
 } from '../controllers/auth'
 import auth from '../middlewares/auth'
+import { originCheck } from '../middlewares/csrf'
 import {
     validateAuthentication,
     validateUserBody,
@@ -26,8 +27,8 @@ authRouter.patch(
 )
 authRouter.get('/user/roles', auth, getCurrentUserRoles)
 authRouter.post('/login', validateAuthentication, login)
-authRouter.get('/token', refreshAccessToken)
-authRouter.get('/logout', logout)
+authRouter.get('/token', originCheck, refreshAccessToken)
+authRouter.get('/logout', originCheck, logout)
 authRouter.post('/register', validateUserBody, register)
 
 export default authRouter

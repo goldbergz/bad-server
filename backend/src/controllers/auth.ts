@@ -3,11 +3,12 @@ import { NextFunction, Request, Response } from 'express'
 import { constants } from 'http2'
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import { Error as MongooseError } from 'mongoose'
-import { REFRESH_TOKEN } from '../config'
+import { REFRESH_TOKEN, CSRF_COOKIE_OPTIONS, CSRF_TOKEN_COOKIE } from '../config'
 import BadRequestError from '../errors/bad-request-error'
 import ConflictError from '../errors/conflict-error'
 import NotFoundError from '../errors/not-found-error'
 import UnauthorizedError from '../errors/unauthorized-error'
+import { issueCsrfToken } from '../middlewares/csrf'
 import User from '../models/user'
 
 // POST /auth/login
@@ -22,6 +23,7 @@ const login = async (req: Request, res: Response, next: NextFunction) => {
             refreshToken,
             REFRESH_TOKEN.cookie.options
         )
+        issueCsrfToken(res)
         return res.json({
             success: true,
             user,
@@ -46,6 +48,7 @@ const register = async (req: Request, res: Response, next: NextFunction) => {
             refreshToken,
             REFRESH_TOKEN.cookie.options
         )
+        issueCsrfToken(res)
         return res.status(constants.HTTP_STATUS_CREATED).json({
             success: true,
             user: newUser,
@@ -127,6 +130,9 @@ const logout = async (req: Request, res: Response, next: NextFunction) => {
             maxAge: -1,
         }
         res.cookie(REFRESH_TOKEN.cookie.name, '', expireCookieOptions)
+        res.clearCookie(CSRF_TOKEN_COOKIE, {
+            path: CSRF_COOKIE_OPTIONS.path,
+        })
         res.status(200).json({
             success: true,
         })
@@ -154,6 +160,7 @@ const refreshAccessToken = async (
             refreshToken,
             REFRESH_TOKEN.cookie.options
         )
+        issueCsrfToken(res)
         return res.json({
             success: true,
             user: userWithRefreshTkn,

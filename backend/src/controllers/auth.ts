@@ -11,6 +11,16 @@ import UnauthorizedError from '../errors/unauthorized-error'
 import { issueCsrfToken } from '../middlewares/csrf'
 import User from '../models/user'
 
+// GET /auth/csrf-token — выдача CSRF-токена (double-submit)
+const getCsrfToken = (_req: Request, res: Response, next: NextFunction) => {
+    try {
+        const token = issueCsrfToken(res)
+        return res.status(200).json({ csrfToken: token })
+    } catch (error) {
+        return next(error)
+    }
+}
+
 // POST /auth/login
 const login = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -227,6 +237,7 @@ const updateCurrentUser = async (
 }
 
 export {
+    getCsrfToken,
     getCurrentUser,
     getCurrentUserRoles,
     login,

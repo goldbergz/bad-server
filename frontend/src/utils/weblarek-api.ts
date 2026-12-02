@@ -58,7 +58,7 @@ class Api {
         // double-submit token для мутабельных запросов
         const headers = new Headers(options.headers as HeadersInit)
         if (method !== 'GET' && method !== 'HEAD') {
-            const csrfToken = getCookie('csrfToken')
+            const csrfToken = getCookie('_csrf')
             if (csrfToken) {
                 headers.set('X-CSRF-Token', csrfToken)
             }
@@ -88,7 +88,7 @@ class Api {
     ) => {
         try {
             return await this.request<T>(endpoint, options)
-        } catch (error) {
+        } catch (_error) {
             const refreshData = await this.refreshToken()
             if (!refreshData.success) {
                 return Promise.reject(refreshData)

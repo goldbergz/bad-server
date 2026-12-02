@@ -51,7 +51,7 @@ export const UPLOAD_MAX_FILE_SIZE = Math.max(
 )
 
 // CSRF: double-submit token
-export const CSRF_TOKEN_COOKIE = 'csrfToken'
+export const CSRF_TOKEN_COOKIE = '_csrf'
 export const CSRF_COOKIE_OPTIONS: CookieOptions = {
     httpOnly: false, // должен читаться клиентом для заголовка X-CSRF-Token
     sameSite: 'lax',

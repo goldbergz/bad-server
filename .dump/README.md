@@ -18,3 +18,12 @@ mongodb://root:example@localhost:27018/weblarek?authSource=admin
 Файлы изображений для продуктов уже находятся в директории backend/src/public/images/
 
 
+
+# Пароли
+После перехода с MD5 на bcrypt хэши паролей в `.dump/weblarek.users.json` пересозданы
+(те же пароли: `admin@mail.ru` / `password`, `user1@mail.ru` / `password1`).
+При необходимости сгенерировать новые хэши:
+```
+node -e "require('bcryptjs').hash('<пароль>', 10).then(console.log)"
+```
+(запускать из каталога `backend`, где установлен `bcryptjs`).

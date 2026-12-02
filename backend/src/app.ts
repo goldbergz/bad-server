@@ -40,10 +40,6 @@ app.use((req, res, next) => {
     return csrfProtection(req, res, next)
 })
 
-app.use(cors())
-// app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }));
-// app.use(express.static(path.join(__dirname, 'public')));
-
 // Общий лимит запросов (DDoS)
 app.use(
     rateLimit({

@@ -17,25 +17,27 @@ const productsCache = new TtlCache(PRODUCTS_CACHE_TTL_SEC * 1000)
 const getProducts = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { page = 1, limit = 5 } = req.query
-        const cacheKey = `p${page}l${limit}`
+        // нормализуем пагинацию: некорректный limit — к дефолту
+        const safeLimit = Number(limit) > 100 ? 5 : Number(limit)
+        const cacheKey = `p${page}l${safeLimit}`
         const cached = productsCache.get(cacheKey)
         if (cached) {
             return res.send(cached)
         }
         const options = {
-            skip: (Number(page) - 1) * Number(limit),
-            limit: Number(limit),
+            skip: (Number(page) - 1) * safeLimit,
+            limit: safeLimit,
         }
         const products = await Product.find({}, null, options)
         const totalProducts = await Product.countDocuments({})
-        const totalPages = Math.ceil(totalProducts / Number(limit))
+        const totalPages = Math.ceil(totalProducts / safeLimit)
         const payload = {
             items: products,
             pagination: {
                 totalProducts,
                 totalPages,
                 currentPage: Number(page),
-                pageSize: Number(limit),
+                pageSize: safeLimit,
             },
         }
         productsCache.set(cacheKey, payload)

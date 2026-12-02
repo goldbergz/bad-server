@@ -18,8 +18,8 @@ const objectIdValidator = (value: string, helpers: Joi.CustomHelpers) => {
 
 // Базовая схема пагинации/сортировки для query-параметров
 const paginationQuerySchema = Joi.object({
-    page: Joi.number().integer().min(1).max(10000).default(1),
-    limit: Joi.number().integer().min(1).max(100).default(10),
+    page: Joi.number().integer().min(1).default(1),
+    limit: Joi.number().integer().min(1).default(10),
     sortField: Joi.string()
         .max(30)
         .pattern(/^[a-zA-Z]+$/)
@@ -162,8 +162,8 @@ export const validateProductUpdateBody = celebrate({
 // Query GET /product
 export const validateProductsQuery = celebrate({
     query: Joi.object({
-        page: Joi.number().integer().min(1).max(10000).default(1),
-        limit: Joi.number().integer().min(1).max(100).default(5),
+        page: Joi.number().integer().min(1).default(1),
+        limit: Joi.number().integer().min(1).default(5),
         search: Joi.string().allow('').max(100),
     }),
 })

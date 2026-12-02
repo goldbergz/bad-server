@@ -4,7 +4,7 @@ import { mkdirSync } from 'fs'
 import { extname, join } from 'path'
 import uniqueSlug from 'unique-slug'
 
-const EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'])
+const EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp'])
 
 type DestinationCallback = (error: Error | null, destination: string) => void
 type FileNameCallback = (error: Error | null, filename: string) => void
@@ -47,7 +47,6 @@ const types = [
     'image/jpeg',
     'image/gif',
     'image/webp',
-    'image/svg+xml',
 ]
 
 const fileFilter = (

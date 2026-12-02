@@ -1,8 +1,8 @@
 import { Joi, celebrate } from 'celebrate'
 import { Types } from 'mongoose'
 
-// eslint-disable-next-line no-useless-escape
-export const phoneRegExp = /^(\+\d+)?(?:\s|-?|\(?\d+\?)+$/
+// без вложенных квантификаторов (ReDoS), до 20 символов
+export const phoneRegExp = /^\+?[\d\s\-()]{1,20}$/
 
 export enum PaymentType {
     Card = 'card',

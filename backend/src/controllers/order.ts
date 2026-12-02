@@ -30,13 +30,9 @@ export const getOrders = async (
 
         const filters: FilterQuery<Partial<IOrder>> = {}
 
-        if (status) {
-            if (typeof status === 'object') {
-                Object.assign(filters, status)
-            }
-            if (typeof status === 'string') {
-                filters.status = status
-            }
+        // статус уже провалидирован celebrate-схемой (enum)
+        if (typeof status === 'string') {
+            filters.status = status
         }
 
         if (totalAmountFrom) {
@@ -108,10 +104,21 @@ export const getOrders = async (
             filters.$or = searchConditions
         }
 
+        const ALLOWED_SORT_FIELDS = [
+            'createdAt',
+            'totalAmount',
+            'status',
+            'orderNumber',
+        ]
         const sort: { [key: string]: any } = {}
+        const safeSortField = ALLOWED_SORT_FIELDS.includes(
+            sortField as string
+        )
+            ? (sortField as string)
+            : 'createdAt'
 
         if (sortField && sortOrder) {
-            sort[sortField as string] = sortOrder === 'desc' ? -1 : 1
+            sort[safeSortField] = sortOrder === 'desc' ? -1 : 1
         }
 
         aggregatePipeline.push(

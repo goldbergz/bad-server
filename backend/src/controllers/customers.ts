@@ -108,10 +108,22 @@ export const getCustomers = async (
             ]
         }
 
+        const ALLOWED_SORT_FIELDS = [
+            'createdAt',
+            'name',
+            'totalAmount',
+            'orderCount',
+            'lastOrderDate',
+        ]
         const sort: { [key: string]: any } = {}
+        const safeSortField = ALLOWED_SORT_FIELDS.includes(
+            sortField as string
+        )
+            ? (sortField as string)
+            : 'createdAt'
 
         if (sortField && sortOrder) {
-            sort[sortField as string] = sortOrder === 'desc' ? -1 : 1
+            sort[safeSortField] = sortOrder === 'desc' ? -1 : 1
         }
 
         const options = {
@@ -171,7 +183,6 @@ export const getCustomerById = async (
     }
 }
 
-// TODO: Добавить guard admin
 // Patch /customers/:id
 export const updateCustomer = async (
     req: Request,
@@ -179,11 +190,20 @@ export const updateCustomer = async (
     next: NextFunction
 ) => {
     try {
+        // обновляем только разрешенные поля
+        const { name, email, phone } = req.body
+        const updateData: { name?: string; email?: string; phone?: string } =
+            {}
+        if (name !== undefined) updateData.name = name
+        if (email !== undefined) updateData.email = email
+        if (phone !== undefined) updateData.phone = phone
+
         const updatedUser = await User.findByIdAndUpdate(
             req.params.id,
-            req.body,
+            { $set: updateData },
             {
                 new: true,
+                runValidators: true,
             }
         )
             .orFail(

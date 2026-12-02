@@ -165,14 +165,16 @@ const refreshAccessToken = async (
 }
 
 const getCurrentUserRoles = async (
-    req: Request,
+    _req: Request,
     res: Response,
     next: NextFunction
 ) => {
     const userId = res.locals.user._id
     try {
-        await User.findById(userId, req.body, {
-            new: true,
+        await User.findById(userId, {
+            roles: 1,
+            password: 0,
+            tokens: 0,
         }).orFail(
             () =>
                 new NotFoundError(
@@ -192,9 +194,20 @@ const updateCurrentUser = async (
 ) => {
     const userId = res.locals.user._id
     try {
-        const updatedUser = await User.findByIdAndUpdate(userId, req.body, {
-            new: true,
-        }).orFail(
+        // обновляем только разрешенные поля
+        const { name, email } = req.body
+        const updateData: { name?: string; email?: string } = {}
+        if (name !== undefined) updateData.name = name
+        if (email !== undefined) updateData.email = email
+
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            { $set: updateData },
+            {
+                new: true,
+                runValidators: true,
+            }
+        ).orFail(
             () =>
                 new NotFoundError(
                     'Пользователь по заданному id отсутствует в базе'

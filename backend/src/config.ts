@@ -26,6 +26,30 @@ export const REFRESH_TOKEN = {
     },
 }
 
+// Rate limits (значения в запросах в минуту)
+export const RATE_LIMITS = {
+    general: {
+        windowMs: ms('1m'),
+        max: Math.max(Number(process.env.RATE_LIMIT_GENERAL) || 300, 10),
+    },
+    auth: {
+        windowMs: ms('1m'),
+        max: Math.max(Number(process.env.RATE_LIMIT_AUTH) || 20, 10),
+    },
+}
+
+// TTL-кэш списка товаров (секунды)
+export const PRODUCTS_CACHE_TTL_SEC = Math.max(
+    Number(process.env.PRODUCTS_CACHE_TTL) || 60,
+    1
+)
+
+// Максимальный размер загружаемого файла (байты)
+export const UPLOAD_MAX_FILE_SIZE = Math.max(
+    Number(process.env.UPLOAD_MAX_FILE_SIZE) || 2 * 1024 * 1024,
+    1024
+)
+
 // CSRF: double-submit token
 export const CSRF_TOKEN_COOKIE = 'csrfToken'
 export const CSRF_COOKIE_OPTIONS: CookieOptions = {

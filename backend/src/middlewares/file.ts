@@ -3,6 +3,7 @@ import multer, { FileFilterCallback } from 'multer'
 import { mkdirSync } from 'fs'
 import { extname, join } from 'path'
 import uniqueSlug from 'unique-slug'
+import { UPLOAD_MAX_FILE_SIZE } from '../config'
 
 const EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp'])
 
@@ -61,4 +62,14 @@ const fileFilter = (
     return cb(null, true)
 }
 
-export default multer({ storage, fileFilter })
+export default multer({
+    storage,
+    fileFilter,
+    limits: {
+        fileSize: UPLOAD_MAX_FILE_SIZE,
+        files: 1,
+        fields: 10,
+        fieldNameSize: 100,
+        fieldSize: 1024 * 64,
+    },
+})

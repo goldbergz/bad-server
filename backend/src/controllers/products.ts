@@ -7,11 +7,21 @@ import ConflictError from '../errors/conflict-error'
 import NotFoundError from '../errors/not-found-error'
 import Product from '../models/product'
 import movingFile from '../utils/movingFile'
+import TtlCache from '../utils/cache'
+import { PRODUCTS_CACHE_TTL_SEC } from '../config'
+
+// Кэш списка товаров (защита БД от DDoS-нагрузки частыми GET-запросами)
+const productsCache = new TtlCache(PRODUCTS_CACHE_TTL_SEC * 1000)
 
 // GET /product
 const getProducts = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { page = 1, limit = 5 } = req.query
+        const cacheKey = `p${page}l${limit}`
+        const cached = productsCache.get(cacheKey)
+        if (cached) {
+            return res.send(cached)
+        }
         const options = {
             skip: (Number(page) - 1) * Number(limit),
             limit: Number(limit),
@@ -19,7 +29,7 @@ const getProducts = async (req: Request, res: Response, next: NextFunction) => {
         const products = await Product.find({}, null, options)
         const totalProducts = await Product.countDocuments({})
         const totalPages = Math.ceil(totalProducts / Number(limit))
-        return res.send({
+        const payload = {
             items: products,
             pagination: {
                 totalProducts,
@@ -27,7 +37,9 @@ const getProducts = async (req: Request, res: Response, next: NextFunction) => {
                 currentPage: Number(page),
                 pageSize: Number(limit),
             },
-        })
+        }
+        productsCache.set(cacheKey, payload)
+        return res.send(payload)
     } catch (err) {
         return next(err)
     }
@@ -40,6 +52,7 @@ const createProduct = async (
     next: NextFunction
 ) => {
     try {
+        productsCache.invalidate()
         const { description, category, price, title, image } = req.body
 
         // Переносим картинку из временной папки
@@ -80,6 +93,7 @@ const updateProduct = async (
     next: NextFunction
 ) => {
     try {
+        productsCache.invalidate()
         const { productId } = req.params
         const { image } = req.body
 
@@ -128,6 +142,7 @@ const deleteProduct = async (
     next: NextFunction
 ) => {
     try {
+        productsCache.invalidate()
         const { productId } = req.params
         const product = await Product.findByIdAndDelete(productId).orFail(
             () => new NotFoundError('Нет товара по заданному id')
